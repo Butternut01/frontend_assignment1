@@ -1,0 +1,42 @@
+%%{init: {"flowchart": {"nodeSpacing": 30, "rankSpacing": 45}}}%%
+flowchart TB
+  MAIN["<b>main.tsx</b> · composition root<br/>creates store, injects ApiClient"]
+  SHELL["<b>app/</b> · Router, AppLayout, lazy routes, typed hooks"]
+  STORE[("<b>Redux store</b><br/>auth · projects · tasks · notifications · settings")]
+
+  subgraph FEATURES["features/  —  vertical slices, each exposes only index.ts"]
+    direction LR
+    AUTH["<b>auth</b><br/>login · session<br/>ProtectedRoute"]
+    PROJ["<b>projects</b><br/>tasks + projects<br/>Kanban board"]
+    DASH["<b>dashboard</b><br/>derived stats<br/>SVG charts"]
+    NOTIF["<b>notifications</b><br/>bell · feed<br/>action listeners"]
+    SET["<b>settings</b><br/>profile · theme<br/>preferences"]
+  end
+
+  subgraph SHARED["shared/  —  reusable, feature-agnostic"]
+    direction LR
+    UI["components<br/>Card · Spinner · ErrorMessage"]
+    HK["hooks<br/>useAsyncStatus · useDebouncedValue"]
+  end
+
+  subgraph CORE["core/  —  data access & domain"]
+    direction LR
+    API["<b>ApiClient</b> interface"]
+    MOCK["mockApi<br/>latency + failures"]
+    STG["storage service"]
+    TYP["domain types"]
+  end
+
+  MAIN --> SHELL
+  MAIN -->|"createAppStore(api)"| STORE
+  SHELL --> FEATURES
+  STORE <-->|"slices + thunks"| FEATURES
+  FEATURES -->|"import"| SHARED
+  FEATURES -->|"thunks call extra.api"| API
+  MOCK -.->|"implements"| API
+  FEATURES --> STG
+  FEATURES --> TYP
+
+  DASH -. "reads selectors" .-> PROJ
+  NOTIF -. "listens to task/auth actions" .-> PROJ
+  SET -. "updateProfile" .-> AUTH
